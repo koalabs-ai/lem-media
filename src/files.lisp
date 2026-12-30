@@ -91,12 +91,20 @@
           :while (> total limit)
           :do (ignore-errors (delete-file file)) (decf total size))))
 
+(defvar *video-width* 800 "The most pixels of width for a video.  Fewer is faster.")
+(defvar *window-video-width* 1280 "The same in the window of Lem, which is faster than a terminal.")
+
+(defun thumbnail-size (path width height)
+  "The longest side of the first picture of a video, so that it is as big as when it plays."
+  (let ((size (ignore-errors (video-size path))))
+    (if size (reduce #'max (fit-size size (min width (if (window-frontend-p) *window-video-width* *video-width*)) height)) (min width height))))
+
 (defvar *made* 0)
 
 (defun make-picture (path kind page width height)
   "A PNG of PATH that fits in WIDTH x HEIGHT pixels.  Returns its file; an error if it cannot be made."
   (let* ((name (native path)) (box (format nil "~Dx~D" width height))
-         (file (picture-file "png" name (file-write-date (file-of path)) page width height)))
+         (file (picture-file "png" name (file-write-date (file-of path)) (if (eq kind :video) :as-it-plays page) width height)))
     (unless (uiop:file-exists-p file)
       (let* ((temporary (merge-pathnames (format nil "~36R-~36R.png" (random (expt 36 8) (make-random-state t)) (incf *made*)) (cache-folder)))
              (out (native temporary)))
@@ -108,7 +116,7 @@
                  (:pdf (run "pdftoppm" "-f" (princ-to-string page) "-l" (princ-to-string page) "-singlefile" "-png"
                             "-scale-to-x" "-1" "-scale-to-y" (princ-to-string height)
                             name (subseq out 0 (- (length out) 4))))
-                 (:video (run "ffmpegthumbnailer" "-i" name "-o" out "-s" (princ-to-string (min width height)) "-t" "15" "-c" "png"))
+                 (:video (run "ffmpegthumbnailer" "-i" name "-o" out "-s" (princ-to-string (thumbnail-size path width height)) "-t" "15" "-c" "png"))
                  (:audio (run "ffmpeg" "-v" "error" "-nostdin" "-i" name "-frames:v" "1" "-an"
                               "-vf" (format nil "scale=~D:~D:force_original_aspect_ratio=decrease" width height) "-y" out)))
                (rename-file temporary file))

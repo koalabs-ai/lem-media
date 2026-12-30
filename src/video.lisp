@@ -4,9 +4,7 @@
 ;;; picture and turns it into sixel; the editor thread writes it, so it never mixes with
 ;;; the text of Lem.  When the computer is slow, pictures are left out and the sound goes on.
 
-(defvar *video-width* 800 "The most pixels of width for a video.  Fewer is faster.")
 (defvar *video-fps* 12 "Pictures for each second.")
-(defvar *window-video-width* 1280 "The same in the window of Lem, which is faster than a terminal.")
 (defvar *window-video-fps* 30)
 
 (defstruct player
