@@ -30,7 +30,7 @@ Clone it and load it from =init.lisp=:
 | o           | open it in the program of the system       |
 | q           | close                                      |
 
-[[https://github.com/miguelvalenciav/lem-dirvish][lem-dirvish]] shows them in its preview when this package is there.
+[[https://github.com/koalabs-ai/lem-dirvish][lem-dirvish]] shows them in its preview when this package is there.
 
 * What it needs
 
