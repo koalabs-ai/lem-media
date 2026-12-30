@@ -2,6 +2,8 @@
 
 Pictures, PDF files, video and sound inside Lem, in the terminal and in its window.
 
+[[file:demo/media.gif]]
+
 Works with Lem 2.3.0 and with the development version.
 
 * Install
@@ -46,6 +48,10 @@ Video has 12 pictures for each second and up to 800 pixels of width, because a t
 #+begin_src sh
 sbcl --non-interactive --load /path/to/lem/.qlot/setup.lisp --load scripts/test.lisp
 #+end_src
+
+* Pictures
+
+The pictures of the demo are from NASA, public domain: the Earth from Apollo 17 and the Hubble Ultra Deep Field.
 
 * License
 
