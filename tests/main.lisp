@@ -25,7 +25,7 @@
 
 (defun key (name) (first (lem-core::parse-keyspec name)))
 
-(defvar *folder* (uiop:ensure-directory-pathname (format nil "~Alem-media-test/" (uiop:temporary-directory))))
+(defvar *folder* (uiop:ensure-directory-pathname (format nil "~Alem-media-test-~36R/" (uiop:temporary-directory) (random (expt 36 6) (make-random-state t)))))
 (defun made (name &rest command)
   (let ((file (merge-pathnames name (ensure-directories-exist *folder*))))
     (unless (uiop:file-exists-p file) (uiop:run-program (append command (list (uiop:native-namestring file)))))
@@ -102,6 +102,16 @@
         (ok (equalp pixels (decode (lem-media::encode-frame encoder pixels) width height)))))
     (ok (equal '(640 360) (lem-media::fit-size '(1920 1080) 640 900)))
     (ok (equal '(320 180) (lem-media::fit-size '(320 180) 640 900)))))
+
+(deftest bitmap-for-the-window
+  (let* ((*cache-directory* (merge-pathnames "cache/" *folder*)) (png (lem-media::make-picture (picture) :image 1 60 30))
+         (bitmap (lem-media::png-bitmap png 60 30)))
+    (ok (= (* 4 (lem-media::bitmap-width bitmap) (lem-media::bitmap-height bitmap)) (length (lem-media::bitmap-data bitmap))))
+    (ok (equalp #(255 0 0 255) (subseq (lem-media::bitmap-data bitmap) 0 4)))
+    (testing "a video keeps the size of its first picture"
+      (let ((frame (lem-media::make-bitmap :width 8 :height 6)))
+        (ok (equal (list frame (list (lem-media::bitmap-width bitmap) (lem-media::bitmap-height bitmap)))
+                   (multiple-value-list (lem-media::window-picture (lem-media::make-media :sixel bitmap :frame frame)))))))))
 
 (deftest speed-of-a-frame
   (let* ((width 640) (height 360) (encoder (lem-media::new-encoder width height)) (pixels (make-array (* width height) :element-type '(unsigned-byte 8))))

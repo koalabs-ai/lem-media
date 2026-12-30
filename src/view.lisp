@@ -2,7 +2,7 @@
 
 (defstruct media
   path type (page 1) buffer (caption "") note
-  sixel sixel-size                      ; the picture, and the pixels it was made for
+  sixel sixel-size                      ; the picture (text, or a bitmap in a window), and the room it was made for
   frame                                 ; the last picture of a video that is playing
   (generation 0) busy)
 
@@ -33,6 +33,14 @@
       (buffer-start (window-point window))
       (buffer-start (window-view-point window)))))
 
+(defun real-pictures-p ()
+  "True when pictures are pictures here, and not colored letters."
+  (or (sixel-p) (and (window-frontend-p) (not (eq *method* :blocks)) (program-p "magick"))))
+
+(defun picture-cell ()
+  "Pixels of one letter."
+  (cond ((window-frontend-p) (window-cell-size)) ((sixel-p) (cell-size)) (t '(8 16))))
+
 (defun media-window (media)
   (first (get-buffer-windows (media-buffer media))))
 
@@ -59,21 +67,33 @@
   "Columns and rows for the picture in WINDOW: all but the caption and the bar."
   (values (max 1 (1- (window-width window))) (max 1 (- (window-height window) 3))))
 
+(defun window-picture (media)
+  "The bitmap to draw for MEDIA, and its size on the screen."
+  (let ((still (and media (media-sixel media))) (frame (and media (media-frame media))))
+    ;; a video has the size of its first picture, so nothing moves when it starts
+    (values (or frame still)
+            (and frame still (list (bitmap-width still) (bitmap-height still))))))
+
 (defun request-picture (media window)
   "Make the picture of MEDIA for the size of WINDOW, in the background."
   (multiple-value-bind (columns rows) (picture-room window)
-    (let* ((sixel (sixel-p)) (cell (if sixel (cell-size) '(8 16)))
+    (let* ((real (real-pictures-p)) (window-p (window-frontend-p)) (cell (picture-cell))
            (width (* columns (first cell))) (height (* rows (second cell)))
            (generation (incf (media-generation media)))
            (path (media-path media)) (kind (media-type media)) (page (media-page media)))
-      (setf (media-busy media) t (media-sixel-size media) (list columns rows page))
+      (when (and real window-p)
+        (let ((buffer (media-buffer media)))
+          (ensure-canvas buffer (lambda () (window-picture (buffer-media buffer))))))
+      (setf (media-busy media) t (media-sixel-size media) (list columns rows page cell))
       (in-background
        (lambda ()
          (unless (= generation (media-generation media)) (error "Not wanted any more"))
          (let ((caption (describe-media path kind page)))
            (handler-case
                (let ((png (make-picture path kind page width height)))
-                 (list caption (if sixel (make-sixel png width height) (make-blocks png columns rows))))
+                 (list caption (cond ((not real) (make-blocks png columns rows))
+                                             (window-p (png-bitmap png width height))
+                                             (t (make-sixel png width height)))))
              (error () (list caption nil)))))
        (lambda (result)
          (when (and (= generation (media-generation media)) (not (deleted-buffer-p (media-buffer media)))
@@ -85,7 +105,7 @@
                  (setf (media-caption media) caption)
                  (cond ((null picture)
                         (write-caption media (if (eq kind :audio) "Return or p plays it" "This file cannot be shown")))
-                       (sixel (write-caption media) (setf (media-sixel media) picture))
+                       (real (write-caption media) (setf (media-sixel media) picture))
                        (t (write-blocks media picture)))))))))))
 
 (defun show-media (buffer path &key (page 1))
@@ -130,7 +150,7 @@
 
 (defun fits-window-p (media window)
   (multiple-value-bind (columns rows) (picture-room window)
-    (equal (list columns rows (media-page media)) (media-sixel-size media))))
+    (equal (list columns rows (media-page media) (picture-cell)) (media-sixel-size media))))
 
 (defun after-display ()
   (dolist (window (window-list))

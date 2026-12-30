@@ -25,6 +25,7 @@
                (:file "files")
                (:file "terminal")
                (:file "sixel")
+               (:file "window")
                (:file "view")
                (:file "modes")
                (:file "video"))

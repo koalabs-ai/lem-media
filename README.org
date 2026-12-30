@@ -1,6 +1,6 @@
 #+TITLE: lem-media
 
-Pictures, PDF files, video and sound inside Lem, in the terminal.
+Pictures, PDF files, video and sound inside Lem, in the terminal and in its window.
 
 Works with Lem 2.3.0 and with the development version.
 
@@ -34,10 +34,10 @@ Clone it and load it from =init.lisp=:
 
 * What it needs
 
-- A terminal with sixel pictures: foot, mlterm, contour. In others, and inside tmux, pictures are made of colored blocks and there is no video. The SDL2 window of Lem shows blocks too.
+- The SDL2 window of Lem, or a terminal with sixel pictures: foot, mlterm, contour. In other terminals, and inside tmux, pictures are made of colored blocks and there is no video.
 - =magick= (ImageMagick 7) for pictures; =pdftoppm=, =pdfinfo= and =pdftotext= (Poppler) for PDF; =ffmpegthumbnailer=, =ffmpeg= and =ffprobe= for video; =mpv= for sound.
 
-Video has 12 pictures for each second and up to 800 pixels of width, because a terminal is slow for this: =lem-media:*video-fps*= and =lem-media:*video-width*=. On a slow computer pictures are left out and the sound goes on.
+Video has 12 pictures for each second and up to 800 pixels of width, because a terminal is slow for this: =lem-media:*video-fps*= and =lem-media:*video-width*=. In the window it has up to 30 and 1280 pixels: =*window-video-fps*= and =*window-video-width*=. On a slow computer pictures are left out and the sound goes on.
 
 * Tests
 
